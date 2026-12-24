@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { sendAuth } from './api';
 
+const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 export default function App() {
   const [mode, setMode] = useState('login');
   const [fullName, setFullName] = useState('');
@@ -11,6 +13,14 @@ export default function App() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!EMAIL_RULE.test(email)) {
+  setMessage('Please enter a valid email.');
+  return;
+}
+if (mode === 'register' && !PASSWORD_RULE.test(password)) {
+  setMessage('Password needs 8+ characters, a capital, a small letter, a number and a symbol.');
+  return;
+}
     setMessage('');
     setBusy(true);
     try {
@@ -37,13 +47,16 @@ export default function App() {
 
       <form onSubmit={handleSubmit}>
         {mode === 'register' && (
-          <input placeholder="Full name" value={fullName}
+          <input placeholder="Full name" value={fullName} maxLength={50}
             onChange={(e) => setFullName(e.target.value)} required />
         )}
-        <input type="email" placeholder="Email" value={email}
+        <input type="email" placeholder="Email" value={email} maxLength={50}
           onChange={(e) => setEmail(e.target.value)} required />
-        <input type="password" placeholder="Password" value={password}
+        <input type="password" placeholder="Password" value={password} maxLength={100}
           onChange={(e) => setPassword(e.target.value)} required />
+          {mode === 'register' && (
+  <small>At least 8 characters, with a capital, a small letter, a number and a symbol.</small>
+)}
         <button disabled={busy}>{busy ? 'Please wait...' : 'Submit'}</button>
       </form>
 

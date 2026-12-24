@@ -59,7 +59,32 @@ public class AuthController(UserManager<ApplicationUser> users, TokenService tok
         var user = await users.FindByIdAsync(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
         if (user is null) return Unauthorized();
 
-        // sends the name to the mobile app
-        return Ok(new { id = user.Id, email = user.Email, name = user.FullName });
+        return Ok(new
+        {
+            id = user.Id,
+            email = user.Email,
+            name = user.FullName,
+            calorieGoal = user.CalorieGoal,
+            proteinGoal = user.ProteinGoal,
+            carbsGoal = user.CarbsGoal,
+            fatGoal = user.FatGoal
+        });
+    }
+
+    [Authorize]
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile(ProfileRequest r)
+    {
+        var user = await users.FindByIdAsync(User.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
+        if (user is null) return Unauthorized();
+
+        user.FullName = r.Name;
+        user.CalorieGoal = r.CalorieGoal;
+        user.ProteinGoal = r.ProteinGoal;
+        user.CarbsGoal = r.CarbsGoal;
+        user.FatGoal = r.FatGoal;
+
+        var result = await users.UpdateAsync(user);
+        return result.Succeeded ? NoContent() : BadRequest();
     }
 }

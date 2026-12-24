@@ -5,6 +5,7 @@ import MonthlyAverages from '@/components/MonthlyAverages';
 import { useMeals } from '@/hooks/useMeals';
 import { globalStyles } from '@/styles/global';
 import { ScrollView, Text } from 'react-native';
+
 export default function HomeScreen() {
   const { user, logout } = useAuth();
   const { meals, loading } = useMeals();

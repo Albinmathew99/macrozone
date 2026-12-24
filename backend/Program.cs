@@ -16,7 +16,14 @@ builder.Services.AddDbContext<MacrozoneDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
-        options.User.RequireUniqueEmail = true)
+{
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 8;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireDigit = true;
+    options.Password.RequireNonAlphanumeric = true;   // a symbol
+})
     .AddEntityFrameworkStores<MacrozoneDbContext>();
 
 builder.Services.AddScoped<TokenService>();

@@ -1,36 +1,28 @@
 import { Meal } from '@/api/meals';
+import { useAuth } from '@/auth/AuthContext';
+import { macros } from '@/constants/macros';
 import { colors } from '@/styles/global';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-const macros = [
-  { key: 'calories', label: 'Calories', unit: ' cal', goal: 2000, color: '#ff6b6b' },
-  { key: 'protein', label: 'Protein', unit: 'g', goal: 150, color: '#4ecdc4' },
-  { key: 'carbs', label: 'Carbs', unit: 'g', goal: 250, color: '#ffd93d' },
-  { key: 'fat', label: 'Fat', unit: 'g', goal: 65, color: '#6bcb77' },
-] as const;
-
 const SIZE = 240;
 const CENTER = SIZE / 2;
-const STROKE = 16;   // ring thickness
-const GAP = 4;       // space between rings
+const STROKE = 16;
+const GAP = 4;
 
 export default function MonthlyAverages({ meals }: { meals: Meal[] }) {
+  const { user } = useAuth();   // inside the component
   const now = new Date();
 
-  // This month's meals
   const month = meals.filter((m) => {
     const d = new Date(m.createdAt);
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   });
-
-  // Number of days that have meals
   const days = new Set(month.map((m) => new Date(m.createdAt).toDateString())).size;
 
-  // Daily average for each macro
   const results = macros.map((macro) => {
     const total = month.reduce((sum, m) => sum + m[macro.key], 0);
-    return { ...macro, average: days ? Math.round(total / days) : 0 };
+    return { ...macro, goal: user?.[macro.goalKey] ?? 0, average: days ? Math.round(total / days) : 0 };
   });
 
   return (
@@ -40,9 +32,9 @@ export default function MonthlyAverages({ meals }: { meals: Meal[] }) {
       <View style={{ width: SIZE, height: SIZE }}>
         <Svg width={SIZE} height={SIZE}>
           {results.map(({ key, color, average, goal }, index) => {
-            const radius = CENTER - STROKE / 2 - index * (STROKE + GAP); // each ring is smaller
+            const radius = CENTER - STROKE / 2 - index * (STROKE + GAP);
             const length = 2 * Math.PI * radius;
-            const filled = Math.min(average / goal, 1);
+            const filled = goal ? Math.min(average / goal, 1) : 0;
 
             return [
               <Circle key={`${key}-track`} cx={CENTER} cy={CENTER} r={radius} fill="none"
@@ -63,7 +55,7 @@ export default function MonthlyAverages({ meals }: { meals: Meal[] }) {
 
       {results.map(({ key, label, unit, color, average, goal }) => (
         <Text key={key} style={[styles.legend, { color }]}>
-          ● {label}: {average}{unit} of {goal}{unit}
+          ● {label}: {average}{unit} {goal ? `of ${goal}${unit}` : '(no target)'}
         </Text>
       ))}
     </View>

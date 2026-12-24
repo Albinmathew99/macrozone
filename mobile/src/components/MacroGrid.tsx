@@ -1,21 +1,30 @@
 import { Meal } from '@/api/meals';
-import { StyleSheet, View } from 'react-native';
-import MacroCard from './MacroCard';
+import { useAuth } from '@/auth/AuthContext';
+import { macros } from '@/constants/macros';
+import { colors } from '@/styles/global';
+import { router } from 'expo-router';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 export default function MacroGrid({ meals }: { meals: Meal[] }) {
-  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
-    Math.round(meals.reduce((total, meal) => total + meal[key], 0));
+  const { user } = useAuth();
 
   return (
-    <View style={styles.grid}>
-      <MacroCard label="Calories" value={`${sum('calories')}`} goal="2,000" color="#ff6b6b" />
-      <MacroCard label="Protein" value={`${sum('protein')}g`} goal="150g" color="#4ecdc4" />
-      <MacroCard label="Carbs" value={`${sum('carbs')}g`} goal="250g" color="#ffd93d" />
-      <MacroCard label="Fat" value={`${sum('fat')}g`} goal="65g" color="#6bcb77" />
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      {macros.map((m) => {
+        const total = Math.round(meals.reduce((sum, meal) => sum + meal[m.key], 0));
+        const goal = user?.[m.goalKey];
+        return (
+          <TouchableOpacity key={m.key}
+            onPress={() => router.push({ pathname: '/history', params: { macro: m.key } })}
+            style={{ width: '47%', backgroundColor: colors.surface, padding: 16, borderRadius: 12 }}>
+            <Text style={{ color: m.color }}>{m.label}</Text>
+            <Text style={{ color: colors.text, fontSize: 24, fontWeight: 'bold' }}>{total}{m.unit}</Text>
+            <Text style={{ color: colors.textSecondary }}>
+              {goal ? `of ${goal}${m.unit}` : 'No target set'}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-});

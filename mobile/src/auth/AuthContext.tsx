@@ -2,14 +2,17 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 export const API_URL = 'http://localhost:5175';
-console.log('API_URL =', API_URL);
 
-type User = { id: string; email: string; name: string };
+export type Profile = {
+  name: string; calorieGoal: number; proteinGoal: number; carbsGoal: number; fatGoal: number;
+};
+type User = Profile & { id: string; email: string };
 type Auth = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (profile: Profile) => Promise<void>;
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -56,8 +59,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const updateProfile = async (profile: Profile) => {
+    const token = await SecureStore.getItemAsync('token');
+    const response = await fetch(`${API_URL}/api/auth/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(profile),
+    });
+    if (!response.ok) throw new Error('Could not save. Check the values, or log in again.');
+    setUser(await getMe(token!));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );
